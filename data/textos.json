@@ -167,6 +167,11 @@
     "arx.countFiltered": "Es mostren {n} de {total} partitures.",
     "arx.empty": "Cap partitura coincideix amb la cerca. Prova un altre títol o autor, o escriu-me per preguntar-ho.",
     "arx.subject": "Arxiu de partitures: {titol}",
+    "arx.pager": "Pàgines de l’arxiu",
+    "arx.prev": "Anterior",
+    "arx.next": "Següent",
+    "arx.pageN": "Pàgina {p}",
+    "arx.range": "{from}–{to} de {total}",
     "own": "Obra pròpia",
     "contact.t": "Contacte",
     "contact.d": "Per a qüestions de recerca, per demanar una partitura o per encarregar una obra, escriu-me.",
@@ -326,6 +331,11 @@
     "arx.countFiltered": "Showing {n} of {total} scores.",
     "arx.empty": "No score matches your search. Try another title or composer, or write to me and ask.",
     "arx.subject": "Score archive: {titol}",
+    "arx.pager": "Archive pages",
+    "arx.prev": "Previous",
+    "arx.next": "Next",
+    "arx.pageN": "Page {p}",
+    "arx.range": "{from}–{to} of {total}",
     "own": "My own work",
     "contact.t": "Contact",
     "contact.d": "For research questions, to ask for a score or to commission a work, write to me.",
@@ -337,7 +347,10 @@
       "Banda simfònica": "Symphonic band",
       "Cor": "Choir",
       "Orquestra": "Orchestra",
-      "Cobla i orquestra": "Cobla and orchestra"
+      "Cobla i orquestra": "Cobla and orchestra",
+      "2 cobles": "2 coblas",
+      "3 cobles": "3 coblas",
+      "Orquestrina": "Small dance band"
     },
     "materials": {
       "Partitura general": "Full score",
@@ -345,7 +358,8 @@
       "Còpia manuscrita": "Manuscript copy",
       "Manuscrit": "Manuscript",
       "Reducció per a piano": "Piano reduction",
-      "Guió": "Short score"
+      "Guió": "Short score",
+      "Enregistrament": "Recording"
     }
   }
 }

@@ -18,6 +18,8 @@ var lang = "ca";
 var current = null, played = false;
 var workFilter = "all";
 var arxSort = { key: "titol", dir: 1 };
+var arxPage = 1, ARX_PER_PAGE = 50;
+var collator = new Intl.Collator("ca");
 
 /* ---------- Utilitats ---------- */
 function $(s, r) { return (r || document).querySelector(s); }
@@ -39,7 +41,7 @@ function t(key, vars) {
 function plural(key, n, vars) {
   var pair = t(key);
   var v = Array.isArray(pair) ? pair[n === 1 ? 0 : 1] : pair;
-  vars = vars || {}; vars.n = n;
+  vars = vars || {}; if (vars.n === undefined) vars.n = n;
   return fill(v, vars);
 }
 function loc(obj) {            // {ca:"…", en:"…"} → text en l'idioma actual
@@ -264,6 +266,12 @@ function renderArxSelects() {
   sp.value = vp; sm.value = vm;
 }
 function sortKey(s) { return norm(s).replace(/^(la |el |les |els |l')/, ""); }
+function cachedKey(a, k) {
+  var c = "_k" + k;
+  if (a[c] === undefined) a[c] = sortKey(a[k]);
+  return a[c];
+}
+function fmtN(n) { return n.toLocaleString(lang === "en" ? "en" : "ca"); }
 function renderArchive() {
   var q = norm($("#q").value), fp = $("#f-plant").value, fm = $("#f-mat").value;
   var rows = D.arxiu.filter(function (a) {
@@ -273,14 +281,19 @@ function renderArchive() {
     return true;
   });
   rows.sort(function (x, y) {
-    var r = sortKey(x[arxSort.key]).localeCompare(sortKey(y[arxSort.key]), "ca");
-    if (r === 0) r = sortKey(x.titol).localeCompare(sortKey(y.titol), "ca");
+    var r = collator.compare(cachedKey(x, arxSort.key), cachedKey(y, arxSort.key));
+    if (r === 0) r = collator.compare(cachedKey(x, "titol"), cachedKey(y, "titol"));
     return r * arxSort.dir;
   });
   $$("th[data-sort]").forEach(function (th) {
     th.setAttribute("aria-sort", th.getAttribute("data-sort") === arxSort.key ? (arxSort.dir > 0 ? "ascending" : "descending") : "none");
   });
-  $("#arx-body").innerHTML = rows.map(function (a) {
+  var pages = Math.max(1, Math.ceil(rows.length / ARX_PER_PAGE));
+  if (arxPage > pages) arxPage = pages;
+  if (arxPage < 1) arxPage = 1;
+  var from = (arxPage - 1) * ARX_PER_PAGE;
+  var pageRows = rows.slice(from, from + ARX_PER_PAGE);
+  $("#arx-body").innerHTML = pageRows.map(function (a) {
     var mats = a.material.map(trMat).join(", ");
     var note = a.propia ? '<span class="own">' + esc(t("own")) + '</span>' : esc(a.notes);
     if (a.propia && a.notes) note += " " + esc(a.notes);
@@ -295,8 +308,36 @@ function renderArchive() {
   empty.hidden = rows.length > 0;
   empty.textContent = t("arx.empty");
   $("#arx-status").textContent = rows.length === D.arxiu.length
-    ? plural("arx.count", rows.length)
-    : t("arx.countFiltered", { n: rows.length, total: D.arxiu.length });
+    ? plural("arx.count", rows.length, { n: fmtN(rows.length) })
+    : t("arx.countFiltered", { n: fmtN(rows.length), total: fmtN(D.arxiu.length) });
+  renderPager(pages, from, pageRows.length, rows.length);
+}
+function renderPager(pages, from, count, total) {
+  var nav = $("#arx-pager");
+  nav.hidden = pages <= 1;
+  if (pages <= 1) { nav.innerHTML = ""; return; }
+  var btn = function (page, label, aria, cls, disabled) {
+    return '<button type="button" class="pg' + (cls ? " " + cls : "") + '" data-page="' + page + '"' +
+      (aria ? ' aria-label="' + esc(aria) + '"' : "") + (disabled ? " disabled" : "") + '>' + label + '</button>';
+  };
+  // números: primera, última i les properes a l'actual
+  var nums = [], last = 0;
+  for (var p = 1; p <= pages; p++) {
+    if (p === 1 || p === pages || Math.abs(p - arxPage) <= 2) {
+      if (p - last > 1) nums.push('<span class="pg-gap" aria-hidden="true">…</span>');
+      nums.push(p === arxPage
+        ? '<button type="button" class="pg num" aria-current="page" aria-label="' + esc(t("arx.pageN", { p: p })) + '">' + p + '</button>'
+        : btn(p, String(p), t("arx.pageN", { p: p }), "num"));
+      last = p;
+    }
+  }
+  nav.innerHTML =
+    '<p class="pg-range">' + esc(t("arx.range", { from: fmtN(from + 1), to: fmtN(from + count), total: fmtN(total) })) + '</p>' +
+    '<div class="pg-btns">' +
+    btn(arxPage - 1, "‹ " + esc(t("arx.prev")), "", "step", arxPage === 1) +
+    nums.join("") +
+    btn(arxPage + 1, esc(t("arx.next")) + " ›", "", "step", arxPage === pages) +
+    '</div>';
 }
 
 function renderContact() {
@@ -386,10 +427,24 @@ function bindEvents() {
     if (s) {
       var key = s.parentNode.getAttribute("data-sort");
       if (arxSort.key === key) arxSort.dir *= -1; else { arxSort.key = key; arxSort.dir = 1; }
+      arxPage = 1;
       renderArchive();
     }
+    var pg = e.target.closest("#arx-pager button[data-page]");
+    if (pg && !pg.disabled && !pg.hasAttribute("aria-current")) {
+      arxPage = parseInt(pg.getAttribute("data-page"), 10);
+      renderArchive();
+      var cur = $("#arx-pager [aria-current]");
+      if (cur) cur.focus({ preventScroll: true });
+      $("#arx-status").scrollIntoView({ block: "start" });
+    }
   });
-  function onFilter() { if (ready) renderArchive(); }
+  var filterTimer;
+  function onFilter() {
+    if (!ready) return;
+    clearTimeout(filterTimer);
+    filterTimer = setTimeout(function () { arxPage = 1; renderArchive(); }, 120);
+  }
   $("#q").addEventListener("input", onFilter);
   $("#f-plant").addEventListener("change", onFilter);
   $("#f-mat").addEventListener("change", onFilter);
