@@ -265,7 +265,10 @@ function renderArxSelects() {
   sm.innerHTML = '<option value="">' + esc(t("arx.anyM")) + '</option>' + mats.map(function (m) { return '<option value="' + esc(m) + '">' + esc(trMat(m)) + '</option>'; }).join("");
   sp.value = vp; sm.value = vm;
 }
-function sortKey(s) { return norm(s).replace(/^(la |el |les |els |l')/, ""); }
+// Ordena ignorant l'article inicial i els signes (cometes, parèntesis…) que el segueixin
+function sortKey(s) {
+  return norm(s).replace(/^[^a-z0-9]+/, "").replace(/^(la |el |les |els |l')/, "").replace(/^[^a-z0-9]+/, "");
+}
 function cachedKey(a, k) {
   var c = "_k" + k;
   if (a[c] === undefined) a[c] = sortKey(a[k]);
