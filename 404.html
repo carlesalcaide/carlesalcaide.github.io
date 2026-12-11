@@ -2,6 +2,10 @@
 <html lang="ca">
 <head>
 <meta charset="utf-8">
+<script>
+  // Enllaços amb nom del visor: /visor/<nom> es converteix en /visor/#<nom>
+  (function () { var m = location.pathname.match(/^\/visor\/([^\/]+)\/?$/); if (m) location.replace("/visor/#" + m[1]); })();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pàgina no trobada | Carles Alcaide i Blaya</title>
 <meta name="robots" content="noindex">
