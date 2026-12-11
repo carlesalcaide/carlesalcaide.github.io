@@ -1,6 +1,6 @@
 {
   "nota": "Llista del menú de carlesalcaide.github.io/visor/. Per afegir un document, copia un bloc de 'documents' i canvia'n els camps. 'enllac' és el nom de l'adreça (visor/<nom>) o una adreça https completa. 'estat' i 'data' (AAAA-MM-DD) són opcionals. Tot el que hi posis és visible per a qualsevol que entri a visor/.",
-  "titol": "Documents de treball",
+  "titol": "Diari computacional de la meva estada a la KU Leuven",
   "descripcio": "Diaris de càlculs i notes dels projectes en curs.",
   "documents": [
     {
