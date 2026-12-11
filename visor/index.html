@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net; img-src 'self' data: https:; connect-src https://api.github.com https://gist.githubusercontent.com; base-uri 'none'; form-action 'none'">
+<title>Document | Carles Alcaide i Blaya</title>
+<meta name="theme-color" content="#F3F5F6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F1526" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
+<link rel="stylesheet" href="visor.css">
+</head>
+<body>
+<a class="skip" href="#doc">Salta al document</a>
+
+<header class="bar">
+  <div class="bar-in">
+    <a class="brand" href="../">Carles Alcaide i Blaya</a>
+    <p class="bar-note">Document compartit: només hi pot accedir qui té l’enllaç</p>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="toc" id="toc-nav" aria-label="Índex del document" hidden>
+    <details id="toc-box" open>
+      <summary>Índex</summary>
+      <ol id="toc"></ol>
+    </details>
+  </nav>
+  <main id="doc" tabindex="-1" aria-live="polite">
+    <p class="state">Carregant el document…</p>
+  </main>
+</div>
+
+<footer class="foot" id="foot" hidden>
+  <p id="updated"></p>
+  <p id="local-note" hidden>Els enllaços amb subratllat puntejat apunten a fitxers de l’ordinador de l’autor i no estan publicats.</p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js" integrity="sha384-/TQbtLCAerC3jgaim+N78RZSDYV7ryeoBCVqTuzRrFec2akfBkHS7ACQ3PQhvMVi" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js" integrity="sha384-+VfUPEb0PdtChMwmBcBmykRMDd+v6D/oFmB3rZM/puCMDYcIvF968OimRh4KQY9a" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script>
+<script src="visor.js"></script>
+</body>
+</html>
