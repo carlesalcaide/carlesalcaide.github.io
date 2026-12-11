@@ -9,6 +9,7 @@
 var OWNER = "calcide";
 var SCRIPT_URL = (document.currentScript && document.currentScript.src) || location.href;
 var LINKS_URL = new URL("enllacos.json", SCRIPT_URL).href;
+var MENU_URL = new URL("documents.json", SCRIPT_URL).href;
 var VISOR_DIR = new URL(".", SCRIPT_URL).href;
 var main = document.getElementById("doc");
 var MIME = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", svg: "image/svg+xml" };
@@ -314,15 +315,82 @@ function buildToc(art) {
   mark();
 }
 
+/* ---------- Menú de documents (visor/) ----------
+   La llista és a documents.json. Cada entrada: titol, descripcio, enllac (un nom,
+   com "dikta", o una adreça https completa), i opcionalment estat i data. */
+function parseDate(raw) {
+  var m = String(raw == null ? "" : raw).trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (!m || +m[2] < 1 || +m[2] > 12 || +m[3] < 1 || +m[3] > 31) return { ok: false };
+  return { ok: true, date: new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) };
+}
+function formatDate(p) {
+  return new Intl.DateTimeFormat("ca-ES", { dateStyle: "long", timeZone: "UTC" }).format(p.date);
+}
+function barLink(show) { var l = document.getElementById("bar-docs"); if (l) l.hidden = !show; }
+function renderMenu() {
+  barLink(false);
+  document.getElementById("foot").hidden = true;
+  showState("Carregant…");
+  fetch(MENU_URL, { cache: "no-cache" }).then(function (r) {
+    if (!r.ok) throw fail("menu");
+    return r.json();
+  }).then(function (m) {
+    if (currentKey !== "menu") return;
+    var wrap = el("section", "menu");
+    wrap.appendChild(el("h1", null, m.titol || "Documents"));
+    if (m.descripcio) wrap.appendChild(el("p", "menu-lede", m.descripcio));
+    var list = el("ul", "menu-list");
+    (m.documents || []).forEach(function (d) {
+      if (!d || !d.titol || !d.enllac) return;
+      var href = String(d.enllac).trim(), extern = false;
+      if (/^https:\/\//i.test(href)) {
+        extern = new URL(href).origin !== location.origin;
+      } else if (/^[\p{L}\p{N}][\p{L}\p{N}_-]{0,63}$/u.test(href)) {
+        href = VISOR_DIR + encodeURIComponent(href.normalize("NFC").toLowerCase());
+      } else {
+        return;
+      }
+      var li = el("li", "menu-item");
+      var h = el("h2", "menu-title");
+      var a = el("a", null, d.titol);
+      a.href = href;
+      if (extern) { a.target = "_blank"; a.rel = "noopener noreferrer"; }
+      h.appendChild(a);
+      li.appendChild(h);
+      if (d.descripcio) li.appendChild(el("p", "menu-desc", d.descripcio));
+      var meta = el("p", "menu-meta");
+      if (d.estat) meta.appendChild(el("span", "estat", d.estat));
+      if (d.data) {
+        var dt = parseDate(d.data);
+        if (dt.ok) meta.appendChild(el("span", null, "Actualitzat: " + formatDate(dt)));
+      }
+      if (meta.childNodes.length) li.appendChild(meta);
+      list.appendChild(li);
+    });
+    if (!list.childNodes.length) wrap.appendChild(el("p", "state", "Encara no hi ha cap document a la llista."));
+    else wrap.appendChild(list);
+    main.innerHTML = "";
+    main.appendChild(wrap);
+    document.getElementById("toc-nav").hidden = true;
+    document.querySelector(".layout").classList.add("no-toc");
+    document.title = (m.titol || "Documents") + " | Carles Alcaide i Blaya";
+  }).catch(function () {
+    if (currentKey !== "menu") return;
+    showState("Aquest visor mostra documents compartits amb un enllaç directe. L’adreça que has obert no n’inclou cap.");
+  });
+}
+
 /* ---------- Inici ---------- */
 var currentId = null, currentKey = null;
 function start(force) {
   var t = target();
   if (!t) {
-    currentKey = null;
-    showState("Aquest visor mostra documents compartits amb un enllaç directe. L’adreça que has obert no n’inclou cap.");
+    if (currentKey === "menu" && !force) return;
+    currentKey = "menu";
+    renderMenu();
     return;
   }
+  barLink(true);
   var key = t.id ? "id:" + t.id : "nom:" + t.name;
   if (key === currentKey && !force) return;
   currentKey = key;

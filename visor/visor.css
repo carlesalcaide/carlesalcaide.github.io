@@ -42,8 +42,9 @@ a:hover{text-decoration-thickness:2px}
 .bar{position:sticky;top:0;z-index:10;background:var(--paper);border-bottom:1px solid var(--rule)}
 .bar-in{max-width:1240px;margin:0 auto;padding:0 var(--gutter);min-height:var(--bar-h);display:flex;align-items:center;gap:8px 24px;flex-wrap:wrap}
 .brand{font:600 1rem/1.2 var(--serif);text-decoration:none;margin-right:auto;padding:10px 0}
-.bar-note{margin:0;font:500 .8125rem/1.4 var(--sans);color:var(--muted);padding:8px 0}
-@media (max-width:600px){.bar{position:static}.bar-in{min-height:0;padding-top:6px;padding-bottom:6px}.brand{padding:4px 0}.bar-note{padding:0 0 4px}}
+.bar-link{font:500 .875rem/1.2 var(--sans);color:var(--ink);text-decoration:none;min-height:44px;display:inline-flex;align-items:center;border-bottom:2px solid transparent}
+.bar-link:hover{border-bottom-color:var(--accent)}
+@media (max-width:600px){.bar{position:static}}
 
 /* Disposició */
 .layout{max-width:1240px;margin:0 auto;padding:0 var(--gutter);display:grid;grid-template-columns:232px minmax(0,1fr);gap:0 56px;align-items:start}
@@ -109,6 +110,19 @@ main{min-width:0;max-width:880px;padding:40px 0 64px;outline:none}
 .md .katex-display{overflow-x:auto;overflow-y:hidden;padding:4px 0;margin:8px 0 16px}
 .md .katex{font-size:1.08em}
 .md .local{text-decoration:underline dotted var(--muted);text-underline-offset:3px;cursor:help}
+
+/* Menú de documents (visor/) */
+.menu{max-width:46rem}
+.menu h1{font-size:clamp(2rem,4.5vw,2.8rem);line-height:1.1;font-weight:500;letter-spacing:-.012em;margin:0 0 12px}
+.menu-lede{color:var(--muted);margin:0 0 32px;max-width:60ch}
+.menu-list{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
+.menu-item{padding:22px 0;border-bottom:1px solid var(--rule)}
+.menu-title{font-size:1.4rem;line-height:1.3;font-weight:500;margin:0 0 6px}
+.menu-title a{text-decoration:underline;text-decoration-color:var(--rule-strong);text-underline-offset:4px}
+.menu-title a:hover{text-decoration-color:var(--accent)}
+.menu-desc{margin:0 0 10px;max-width:64ch}
+.menu-meta{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0;font:500 .8125rem/1.4 var(--sans);color:var(--muted)}
+.menu-meta .estat{color:var(--accent);font-weight:600}
 
 /* Missatges i peu */
 .state{font:500 1rem/1.5 var(--sans);color:var(--muted);max-width:56ch}
