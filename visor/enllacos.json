@@ -1,0 +1,12 @@
+{
+  "nota": "Noms dels enllaços del visor. Cada entrada és l'identificador d'un document xifrat amb el seu nom; sense el nom no es pot llegir.",
+  "versio": 1,
+  "iteracions": 210000,
+  "salt": "3XgcTNoUtFGnzB7GF26szg==",
+  "enllacos": [
+    {
+      "iv": "KM3LdyTLTKHx3csC",
+      "dades": "lEgQNVTUUtXXyWDufwc8BlOagbb6Ww6zwDAz3H/Hsv9X9wXIMMMmwKXirwXLjGhB"
+    }
+  ]
+}

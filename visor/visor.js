@@ -1,11 +1,15 @@
 /* Carles Alcaide i Blaya | Visor de documents compartits per enllaç
-   L'adreça és visor/#<id del Gist secret>. Aquesta pàgina no conté cap dada:
+   L'adreça és visor/#<id del Gist secret> o visor/<nom> (vegeu enllacos.json).
+   Aquesta pàgina no conté cap dada:
    llegeix el Gist, en mostra el primer fitxer .md i hi incrusta les imatges
    que el Gist conté com a <nom de la imatge>.b64 (base64). */
 (function () {
 "use strict";
 
 var OWNER = "calcide";
+var SCRIPT_URL = (document.currentScript && document.currentScript.src) || location.href;
+var LINKS_URL = new URL("enllacos.json", SCRIPT_URL).href;
+var VISOR_DIR = new URL(".", SCRIPT_URL).href;
 var main = document.getElementById("doc");
 var MIME = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", svg: "image/svg+xml" };
 
@@ -31,9 +35,56 @@ function showState(msg, isError, retry) {
   document.querySelector(".layout").classList.add("no-toc");
 }
 
-function gistId() {
-  var id = (location.hash || "").replace(/^#/, "").split(/[\/?&]/)[0];
-  return /^[0-9a-f]{20,40}$/i.test(id) ? id.toLowerCase() : null;
+/* L'adreça pot portar l'identificador del Gist (visor/#b82a…) o un nom
+   (visor/dikta, que 404.html converteix en visor/#dikta). */
+function target() {
+  var h = (location.hash || "").replace(/^#/, "");
+  if (!h) {
+    var m = location.pathname.match(/\/visor\/([^\/]+)\/?$/);
+    if (m) h = m[1];
+  }
+  try { h = decodeURIComponent(h); } catch (e) { /* es fa servir tal com és */ }
+  h = h.split(/[?&]/)[0].replace(/\/+$/, "");
+  if (/^[0-9a-f]{20,40}$/i.test(h)) return { id: h.toLowerCase() };
+  var name = h.normalize("NFC").trim().toLowerCase();
+  if (/^[\p{L}\p{N}][\p{L}\p{N}_-]{0,63}$/u.test(name)) return { name: name };
+  return null;
+}
+
+/* ---------- Noms dels enllaços ----------
+   enllacos.json guarda cada identificador xifrat (AES-GCM) amb una clau que surt
+   del nom (PBKDF2). Sense el nom, la taula no revela ni els noms ni els Gists. */
+function b64bytes(s) {
+  var bin = atob(s), out = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+function resolveName(name) {
+  return fetch(LINKS_URL, { cache: "no-cache" }).then(function (r) {
+    if (!r.ok) throw fail("notfound");
+    return r.json();
+  }).then(function (t) {
+    var entries = t.enllacos || [];
+    if (!entries.length || !t.salt) throw fail("notfound");
+    return crypto.subtle.importKey("raw", new TextEncoder().encode(name), "PBKDF2", false, ["deriveKey"])
+      .then(function (base) {
+        return crypto.subtle.deriveKey(
+          { name: "PBKDF2", salt: b64bytes(t.salt), iterations: t.iteracions || 210000, hash: "SHA-256" },
+          base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+      }).then(function (key) {
+        var i = 0;
+        function next() {
+          if (i >= entries.length) throw fail("notfound");
+          var e = entries[i++];
+          return crypto.subtle.decrypt({ name: "AES-GCM", iv: b64bytes(e.iv) }, key, b64bytes(e.dades))
+            .then(function (buf) {
+              var id = new TextDecoder().decode(buf);
+              return /^[0-9a-f]{20,40}$/i.test(id) ? id.toLowerCase() : next();
+            }, function () { return next(); });
+        }
+        return next();
+      });
+  });
 }
 
 /* ---------- Lectura del Gist ----------
@@ -264,22 +315,33 @@ function buildToc(art) {
 }
 
 /* ---------- Inici ---------- */
-var currentId = null;
+var currentId = null, currentKey = null;
 function start(force) {
-  var id = gistId();
-  if (!id) {
-    currentId = null;
+  var t = target();
+  if (!t) {
+    currentKey = null;
     showState("Aquest visor mostra documents compartits amb un enllaç directe. L’adreça que has obert no n’inclou cap.");
     return;
   }
-  if (id === currentId && !force) return;
-  currentId = id;
+  var key = t.id ? "id:" + t.id : "nom:" + t.name;
+  if (key === currentKey && !force) return;
+  currentKey = key;
   if (typeof marked === "undefined" || typeof DOMPurify === "undefined" || typeof katex === "undefined") {
     showState("No s’han pogut carregar els components del visor. Comprova la connexió i torna-ho a provar.", true, true);
     return;
   }
   showState("Carregant el document…");
-  loadGist(id).then(render).catch(function (e) {
+  (t.id ? Promise.resolve(t.id) : resolveName(t.name)).then(function (id) {
+    currentId = id;
+    return loadGist(id);
+  }).then(function (doc) {
+    if (key !== currentKey) return;
+    // Amb un nom, l'adreça queda neta: visor/dikta
+    if (t.name && window.history && history.replaceState) {
+      try { history.replaceState(null, "", VISOR_DIR + encodeURIComponent(t.name)); } catch (e) { /* es queda amb #nom */ }
+    }
+    return render(doc);
+  }).catch(function (e) {
     if (e && e.kind === "nomd") {
       showState("Aquest enllaç no conté cap document en Markdown.", true);
     } else if (e && e.kind === "notfound") {
