@@ -111,6 +111,21 @@ main{min-width:0;max-width:880px;padding:40px 0 64px;outline:none}
 .md .katex{font-size:1.08em}
 .md .local{text-decoration:underline dotted var(--muted);text-underline-offset:3px;cursor:help}
 
+/* Fitxers adjunts del Gist (scripts, inputs…) */
+.md .file-link{font:inherit;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-align:inherit}
+.md .file-link:hover{text-decoration-thickness:2px}
+.md .file-link:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+.file-viewer{width:min(1000px,94vw);max-height:88vh;padding:0;border:1px solid var(--rule-strong);border-radius:10px;background:var(--surface);color:var(--ink);box-shadow:0 18px 50px rgba(0,0,0,.28);overflow:hidden}
+.file-viewer[open]{display:flex;flex-direction:column}
+.file-viewer::backdrop{background:rgba(10,15,30,.55)}
+.fv-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--rule);font:400 .875rem/1.4 var(--sans)}
+.fv-name{font-family:var(--mono);font-weight:600;overflow-wrap:anywhere}
+.fv-info{color:var(--muted);margin-right:auto}
+.fv-btn{font:500 .8125rem/1 var(--sans);color:var(--ink);background:var(--paper);border:1px solid var(--rule-strong);border-radius:6px;padding:7px 11px;cursor:pointer;text-decoration:none}
+.fv-btn:hover{border-color:var(--accent);color:var(--accent)}
+.fv-body{margin:0;padding:14px 16px;overflow:auto;font:400 .8125rem/1.5 var(--mono);background:var(--surface);tab-size:4;flex:1}
+.fv-body code{white-space:pre}
+
 /* Menú de documents (visor/) */
 .menu{max-width:46rem}
 .menu h1{font-size:clamp(2rem,4.5vw,2.8rem);line-height:1.1;font-weight:500;letter-spacing:-.012em;margin:0 0 12px}
