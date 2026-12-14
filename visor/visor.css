@@ -125,6 +125,7 @@ main{min-width:0;max-width:880px;padding:40px 0 64px;outline:none}
 .fv-btn:hover{border-color:var(--accent);color:var(--accent)}
 .fv-body{margin:0;padding:14px 16px;overflow:auto;font:400 .8125rem/1.5 var(--mono);background:var(--surface);tab-size:4;flex:1}
 .fv-body code{white-space:pre}
+.fv-body .fv-mark{display:inline-block;min-width:100%;background:color-mix(in srgb,var(--accent) 22%,transparent);color:inherit;box-shadow:-16px 0 0 color-mix(in srgb,var(--accent) 22%,transparent)}
 
 /* Menú de documents (visor/) */
 .menu{max-width:46rem}

@@ -215,6 +215,7 @@ function render(doc) {
       localLinks++;
       var name = fileName(href);
       if (name && !/\.(md|markdown)$/i.test(name)) {
+        s.setAttribute("data-href", href);
         s.setAttribute("data-path", (function () { try { return decodeURIComponent(href.split(/[?#]/)[0]); } catch (e) { return href; } })().replace(/^(\.{1,2}\/)+/, ""));
         (attached[name] = attached[name] || []).push(s);
       }
@@ -280,10 +281,14 @@ function render(doc) {
   return Promise.all(pending);
 }
 
-/* ---------- Fitxers adjunts (scripts, inputs…) ----------
+/* ---------- Fitxers adjunts (scripts, inputs, outputs…) ----------
    Un enllaç local com [`eines/fes_inputs.py`](eines/fes_inputs.py) s'obre si el Gist
    té un fitxer amb la ruta aplanada: eines__fes_inputs.py (les "/" passen a "__" i es
-   treuen els "./" i "../" del davant). Ho fa així eines/publica_gist.py en publicar. */
+   treuen els "./" i "../" del davant). Ho fa així eines/publica_gist.py en publicar.
+   L'índex 01_fitxers.json diu quins fitxers hi ha i quins són comprimits (nom + ".gz");
+   així els fitxers només es baixen quan s'obren. Un enllaç acabat en #L120 o #L120-L135
+   obre el fitxer i en marca aquestes línies. */
+var INDEX_NAME = "01_fitxers.json";
 function fileName(href) {
   var path = String(href).split(/[?#]/)[0];
   try { path = decodeURIComponent(path); } catch (e) { /* tal com és */ }
@@ -292,29 +297,74 @@ function fileName(href) {
   var flat = path.replace(/\//g, "__");
   return /^[\p{L}\p{N}_.,()+=-]{1,150}$/u.test(flat) ? flat : "";
 }
+function lineRange(href) {
+  var m = /#L(\d+)(?:-L?(\d+))?$/.exec(String(href));
+  if (!m) return null;
+  var a = +m[1], b = m[2] ? +m[2] : a;
+  return a > 0 && b >= a ? [a, b] : null;
+}
+function humanSize(n) {
+  return n >= 1048576 ? (n / 1048576).toFixed(1).replace(".", ",") + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
+}
+var fileCache = {};
+function fetchFile(doc, name, meta) {
+  if (fileCache[name]) return fileCache[name];
+  var url = doc.rawBase + encodeURIComponent(meta && meta.gz ? name + ".gz" : name);
+  var p = fetch(url, { cache: "no-cache", referrerPolicy: "no-referrer" }).then(function (r) {
+    if (!r.ok) throw fail("http");
+    if (!(meta && meta.gz)) return r.text();
+    if (typeof DecompressionStream === "undefined") throw fail("gz");
+    return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).text();
+  });
+  fileCache[name] = p;
+  p.catch(function () { delete fileCache[name]; });
+  return p;
+}
+function makeButton(s, name, title, onClick) {
+  var b = el("button", "file-link");
+  b.type = "button";
+  b.title = title;
+  while (s.firstChild) b.appendChild(s.firstChild);
+  b.addEventListener("click", onClick);
+  s.replaceWith(b);
+}
 function attachFiles(attached, doc, onFound) {
   if (!doc.rawBase) return;
-  Object.keys(attached).forEach(function (name) {
-    fetch(doc.rawBase + encodeURIComponent(name), { cache: "no-cache", referrerPolicy: "no-referrer" })
-      .then(function (r) { return r.ok ? r.text() : null; })
-      .then(function (text) {
-        if (text == null) return;
-        attached[name].forEach(function (s) {
-          var b = el("button", "file-link");
-          b.type = "button";
-          b.title = "Mostra el fitxer " + name;
-          while (s.firstChild) b.appendChild(s.firstChild);
-          var shown = s.getAttribute("data-path") || name;
-          b.addEventListener("click", function () { openFile(shown, text); });
-          s.replaceWith(b);
+  fetch(doc.rawBase + INDEX_NAME, { cache: "no-cache", referrerPolicy: "no-referrer" })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .catch(function () { return null; })
+    .then(function (index) {
+      if (index && index.fitxers) {
+        // Amb índex: els botons surten de seguida i el fitxer es baixa en obrir-lo.
+        Object.keys(attached).forEach(function (name) {
+          var meta = index.fitxers[name];
+          if (!meta) return;
+          attached[name].forEach(function (s) {
+            var shown = s.getAttribute("data-path") || name;
+            var range = lineRange(s.getAttribute("data-href"));
+            var tip = "Mostra el fitxer " + name + " (" + humanSize(meta.mida || 0) + ")" +
+              (range ? ", línia " + range[0] + (range[1] > range[0] ? "–" + range[1] : "") : "");
+            makeButton(s, name, tip, function () { openFile(shown, fetchFile(doc, name, meta), range); });
+          });
+          onFound(attached[name].length);
         });
-        onFound(attached[name].length);
-      })
-      .catch(function () { /* es queda com a fitxer local */ });
-  });
+        return;
+      }
+      // Sense índex (Gists antics): es comprova cada fitxer baixant-lo.
+      Object.keys(attached).forEach(function (name) {
+        fetchFile(doc, name, null).then(function (text) {
+          attached[name].forEach(function (s) {
+            var shown = s.getAttribute("data-path") || name;
+            var range = lineRange(s.getAttribute("data-href"));
+            makeButton(s, name, "Mostra el fitxer " + name, function () { openFile(shown, Promise.resolve(text), range); });
+          });
+          onFound(attached[name].length);
+        }).catch(function () { /* es queda com a fitxer local */ });
+      });
+    });
 }
 var viewer = null;
-function openFile(path, text) {
+function openFile(path, textPromise, range) {
   var name = path.split("/").pop();
   if (!viewer) {
     viewer = el("dialog", "file-viewer");
@@ -337,29 +387,68 @@ function openFile(path, text) {
     close.addEventListener("click", function () { viewer.close(); });
     viewer.addEventListener("click", function (e) { if (e.target === viewer) viewer.close(); });
     copy.addEventListener("click", function () {
-      if (!navigator.clipboard) return;
+      if (!navigator.clipboard || viewer._text == null) return;
       navigator.clipboard.writeText(viewer._text).then(function () {
         copy.textContent = "Copiat";
         setTimeout(function () { copy.textContent = "Copia"; }, 1500);
       });
     });
     viewer.addEventListener("close", function () {
+      viewer._token = null;
       if (viewer._url) { URL.revokeObjectURL(viewer._url); viewer._url = null; }
     });
-    viewer._parts = { title: title, info: info, code: code, dl: dl };
+    viewer._parts = { title: title, info: info, code: code, dl: dl, pre: pre };
   }
   var p = viewer._parts;
-  viewer._text = text;
+  var token = {};
+  viewer._token = token;
+  viewer._text = null;
   p.title.textContent = path;
-  var lines = text.replace(/\n$/, "").split("\n").length;
-  p.info.textContent = lines + (lines === 1 ? " línia" : " línies");
-  p.code.textContent = text;
-  if (viewer._url) URL.revokeObjectURL(viewer._url);
-  viewer._url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
-  p.dl.href = viewer._url;
-  p.dl.download = name;
-  viewer.showModal();
-  viewer.querySelector(".fv-body").scrollTop = 0;
+  p.info.textContent = "Carregant…";
+  p.code.textContent = "";
+  p.dl.removeAttribute("href");
+  if (viewer._url) { URL.revokeObjectURL(viewer._url); viewer._url = null; }
+  if (!viewer.open) viewer.showModal();
+  p.pre.scrollTop = 0;
+  textPromise.then(function (text) {
+    if (viewer._token !== token) return;
+    viewer._text = text;
+    var lines = text.replace(/\n$/, "").split("\n").length;
+    var where = range ? " · línia " + range[0] + (range[1] > range[0] ? "–" + range[1] : "") : "";
+    p.info.textContent = lines.toLocaleString("ca-ES") + (lines === 1 ? " línia" : " línies") + where;
+    if (range) {
+      // Posicions de l'inici de la línia range[0] i del final de la línia range[1].
+      var start = 0, i;
+      for (i = 1; i < range[0]; i++) {
+        var n = text.indexOf("\n", start);
+        if (n === -1) { start = text.length; break; }
+        start = n + 1;
+      }
+      var end = start;
+      for (i = range[0]; i <= range[1]; i++) {
+        var nl = text.indexOf("\n", end);
+        if (nl === -1) { end = text.length; break; }
+        end = nl + 1;
+      }
+      if (end > start && text.charAt(end - 1) === "\n") end--;   // el salt de línia queda fora de la marca
+      var mark = el("mark", "fv-mark");
+      mark.textContent = text.slice(start, end);
+      p.code.appendChild(document.createTextNode(text.slice(0, start)));
+      p.code.appendChild(mark);
+      p.code.appendChild(document.createTextNode(text.slice(end)));
+      requestAnimationFrame(function () {
+        p.pre.scrollTop = Math.max(0, mark.offsetTop - p.pre.clientHeight / 3);
+      });
+    } else {
+      p.code.textContent = text;
+    }
+    viewer._url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+    p.dl.href = viewer._url;
+    p.dl.download = name;
+  }, function () {
+    if (viewer._token !== token) return;
+    p.info.textContent = "No s'ha pogut carregar el fitxer.";
+  });
 }
 
 /* ---------- Índex ---------- */
