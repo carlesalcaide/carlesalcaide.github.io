@@ -4,6 +4,13 @@
   "descripcio": "Diaris de càlculs i notes dels projectes en curs.",
   "documents": [
     {
+      "titol": "Repàs del projecte: què hem fet, on és i què falta",
+      "descripcio": "Mapa de les dues parts (DiKTa aïllada i dímers al cristall): resultats, carpetes, càlculs en curs, tasques pendents i guia de l'Excel de la part 1.",
+      "enllac": "repas",
+      "estat": "Al dia a 18/12",
+      "data": "2026-12-18"
+    },
+    {
       "titol": "DiKTa: constants de desactivació amb el model de 3 estats",
       "descripcio": "Replicació dels valors de He i Escudero (Chem. Sci. 2026) per aprendre com funcionen Gaussian, Turbomole, FCclasses3, Q-Chem i ORCA, i tenir un procediment comprovat per a altres molècules.",
       "enllac": "dikta",
